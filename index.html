@@ -128,12 +128,23 @@ $('links').innerHTML=LINKS.map(l=>`<li><a href="${l.href||'#hello'}"${tgt(l)} da
 let toastT;
 function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200)}
 function follow(l,e){
-  if(l.id==='mail'){toast('ginomartignetti@gmail.com');return}
+  if(l.id==='mail'){e.preventDefault();openMail();return}
   if(l.href&&l.href[0]!=='#')return;
   e.preventDefault();
   toast(`${l.label} link goes here once Gino adds it.`);
 }
 document.querySelectorAll('#links a').forEach(a=>a.addEventListener('click',e=>follow(LINKS.find(l=>l.id===a.dataset.id),e)));
+
+function openMail(){
+  const addr='ginomartignetti@gmail.com';
+  try{navigator.clipboard?.writeText(addr).then(()=>toast('Opening email. Address copied: '+addr),()=>toast(addr))}catch(_){toast(addr)}
+  try{window.location.href='mailto:'+addr}catch(_){}
+}
+function openLink(l){
+  if(l.id==='mail'){openMail();return}
+  if(!l.href||l.href[0]==='#'){toast(`${l.label} link goes here once Gino adds it.`);return}
+  const w=window.open(l.href,'_blank','noopener');if(!w)window.location.href=l.href;
+}
 
 /* backdrop */
 function drawScene(W,H,floorY){
@@ -231,7 +242,7 @@ function dropTags(delay){
     const it=add(a,w,h,x,y,{chamfer:{radius:h/2-1},restitution:.45,density:.0012});
     Body.setAngle(it.body,(i%2?1:-1)*.25);Body.setAngularVelocity(it.body,(i%2?-1:1)*.04);
     it.link=l;
-    a.addEventListener('click',e=>{if(it.dragged){e.preventDefault();return}follow(l,e)});
+    a.addEventListener('click',e=>{e.preventDefault();if(e.detail===0)openLink(l)});
     grabbable(it);
   },delay+i*260)));
 }
@@ -252,12 +263,13 @@ function grabbable(it){
   it.el.addEventListener('pointermove',e=>{
     if(!grab||grab.id!==e.pointerId)return;
     const p=local(e);grab.con.pointA.x=p.x;grab.con.pointA.y=p.y;
-    if(Math.hypot(e.clientX-grab.x0,e.clientY-grab.y0)>6)it.dragged=true;
+    if(Math.hypot(e.clientX-grab.x0,e.clientY-grab.y0)>10)it.dragged=true;
   });
   const end=e=>{
     if(!grab||grab.id!==e.pointerId)return;
     Composite.remove(engine.world,grab.con);it.el.classList.remove('drag');
     grab=null;
+    if(e.type==='pointerup'&&!it.dragged&&it.link)openLink(it.link);
     setTimeout(()=>{it.dragged=false},0);
   };
   it.el.addEventListener('pointerup',end);it.el.addEventListener('pointercancel',end);
