@@ -354,7 +354,10 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   update(dt);draw();requestAnimationFrame(loop);
 }
-window.__gm={en:()=>enemies,st:()=>({mode,wave,lives,score,boss:boss&&boss.hp,ship:ship.x,eb:ebullets.length}),god:()=>{lives=99}};
+window.__gm={st:()=>({mode,wave,lives,score,boss:boss&&boss.hp,ship:Math.round(ship.x),eb:ebullets.length,alive:enemies.filter(e=>e.alive).length}),
+sim:(secs,god)=>{const out=[];for(let i=0;i<secs*60;i++){if(god)lives=Math.max(lives,2);
+ const es=enemies.filter(e=>e.alive&&(e.state==='dive'||e.state==='boss')).sort((a,b)=>b.y-a.y);
+ if(es[0])ship.tx=es[0].x;fire();update(1/60);if(i%120===0)out.push(JSON.stringify(window.__gm.st()));if(mode!=='playing'){out.push('END '+mode+' '+JSON.stringify(window.__gm.st()));break}}return out}};
 const ro=new ResizeObserver(resize);
 (document.fonts?document.fonts.load('60px "Archivo Black"'):Promise.resolve()).catch(()=>{}).then(()=>{
   resize();ro.observe(stage);hud();last=performance.now();requestAnimationFrame(loop);
