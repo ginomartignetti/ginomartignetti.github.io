@@ -54,7 +54,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   </div>
   <div class="over" id="over">
     <h2 id="otitle">Defend the ship</h2>
-    <p id="otext">Drag to fly · Tap to shoot · Arrow keys and space work too</p>
+    <p id="otext">Drag to fly · Tap to shoot · Each level gets harder</p>
     <button class="play" id="play" type="button">Play</button>
   </div>
   <div class="toast" id="toast" role="status"></div>
@@ -103,12 +103,13 @@ function openLink(l){if(l.id==='mail'){openMail();return}const w=window.open(l.h
 document.querySelectorAll('#links a').forEach(a=>a.addEventListener('click',e=>{if(a.dataset.id==='mail'){e.preventDefault();openMail()}}));
 
 /* ---------- state ---------- */
-let W=0,H=0,DPR=1,mode='title',t=0,last=0,score=0,lives=3,inv=0,shake=0;
+let level=1,banner=0,W=0,H=0,DPR=1,mode='title',t=0,last=0,score=0,lives=3,inv=0,shake=0;
 let ship={x:0,y:0,tx:0,w:44,h:46},bullets=[],ebullets=[],parts=[],enemies=[],waves=[],wave=-1,waveT=0,boss=null,cool=0,holding=false,holdT=0,keys={};
 const stars=[];
 function best(){try{return +localStorage.getItem('gm-space-best')||0}catch(_){return 0}}
 function setBest(v){try{localStorage.setItem('gm-space-best',String(v))}catch(_){}}
-function hud(){$('hud').textContent=mode==='playing'||mode==='dead'?`Score ${score} · Lives ${lives}`:`Best ${best()}`}
+function hud(){$('hud').textContent=mode==='playing'||mode==='dead'?`Level ${level} · Score ${score} · Lives ${lives}`:`Best ${best()}`}
+const D=()=>1+(level-1)*.22;
 
 function font(fs){return `${fs}px "Archivo Black", Archivo, sans-serif`}
 function measure(ch,fs){ctx.font=font(fs);const m=ctx.measureText(ch);return {w:m.actualBoundingBoxLeft+m.actualBoundingBoxRight,l:m.actualBoundingBoxLeft,a:m.actualBoundingBoxAscent,d:m.actualBoundingBoxDescent}}
@@ -156,18 +157,24 @@ const WAVES=[
 ];
 
 function start(){
-  mode='playing';score=0;lives=3;inv=0;bullets=[];ebullets=[];parts=[];boss=null;wave=-1;waveT=.6;
+  mode='playing';level=1;banner=1.6;score=0;lives=3;inv=0;bullets=[];ebullets=[];parts=[];boss=null;wave=-1;waveT=1.4;
   enemies.forEach(e=>{e.alive=true;e.state='home';e.x=e.hx;e.y=e.hy;e.scale=1});
   ship.x=ship.tx=W/2;
   $('over').hidden=true;stage.classList.add('playing');hud();
+}
+function levelUp(){
+  level++;banner=2;wave=-1;waveT=2.2;boss=null;ebullets=[];bullets=[];
+  if(level%2===1&&lives<5)lives++;
+  enemies.forEach(e=>{e.alive=true;e.state='home';e.scale=1;e.x=e.hx;e.y=-60-Math.random()*200;e.enter=true});
+  hud();
 }
 function end(won){
   if(mode!=='playing')return;
   mode=won?'won':'dead';holding=false;down=null;stage.classList.remove('playing');
   const b=best();if(score>b)setBest(score);
   setTimeout(()=>{
-    $('otitle').textContent=won?'You beat the G!':'Game over';
-    $('otext').textContent=`Score ${score}${score>b?' · new best':` · best ${Math.max(b,score)}`}`;
+    $('otitle').textContent='Game over';
+    $('otext').textContent=`Reached level ${level} · Score ${score}${score>b?' · new best':` · best ${Math.max(b,score)}`}`;
     $('play').textContent='Play again';$('over').hidden=false;mode='title';
     enemies.forEach(e=>{e.alive=true;e.state='home';e.x=e.hx;e.y=e.hy;e.scale=1});boss=null;hud();
   },won?1400:1100);
@@ -177,9 +184,10 @@ function nextWave(){
   const w=WAVES[wave];
   if(!w){end(true);return}
   if(w.boss!==undefined){
-    const g=enemies[w.boss];boss={e:g,hp:14,max:14,fire:1.2,t:0};g.state='boss';g.scale=1;return;
+    const hp=14+(level-1)*6,g=enemies[w.boss];boss={e:g,hp,max:hp,fire:1.2,t:0};g.state='boss';g.scale=1;return;
   }
-  w.ids.forEach((id,k)=>{const e=enemies[id];e.state='queued';e.delay=k*w.gap;e.speed=w.speed})
+  const d=D();
+  w.ids.forEach((id,k)=>{const e=enemies[id];e.state='queued';e.delay=k*w.gap/(1+(level-1)*.15);e.speed=w.speed*d;e.shoot=level>=3?1+Math.random()*2:0})
 }
 function boom(x,y,col,n){
   for(let i=0;i<(n||26);i++){const a=Math.random()*Math.PI*2,v=60+Math.random()*260;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.7+Math.random()*.5,t:0,c:col[i%col.length],s:2+Math.random()*4})}
@@ -202,7 +210,7 @@ function update(dt){
   for(const s of stars){s.y+=dt*(mode==='playing'?60:18)*s.z*2;if(s.y>H){s.y=0;s.x=Math.random()*W}}
   const homeBob=e=>{e.x=e.hx+Math.sin(t*1.3+e.ph)*3;e.y=e.hy+Math.cos(t*1.7+e.ph)*3};
   if(mode!=='playing'){enemies.forEach(e=>{if(e.state==='home')homeBob(e)});updParts(dt);return}
-  cool=Math.max(0,cool-dt);inv=Math.max(0,inv-dt);
+  cool=Math.max(0,cool-dt);inv=Math.max(0,inv-dt);banner=Math.max(0,banner-dt);
   if(keys.ArrowLeft||keys.a)ship.tx=ship.x-500*dt*1.4;
   if(keys.ArrowRight||keys.d)ship.tx=ship.x+500*dt*1.4;
   if(keys[' ']||holding){holdT-=dt;if(holdT<=0){fire();holdT=.24}}
@@ -217,10 +225,12 @@ function update(dt){
   if(!boss&&active.length===0&&wave<WAVES.length-1){waveT-=dt;if(waveT<=0){nextWave();waveT=.9}}
   for(const e of enemies){
     if(!e.alive)continue;
-    if(e.state==='home'){homeBob(e);continue}
+    if(e.state==='home'){if(e.enter){e.y+=(e.hy-e.y)*Math.min(1,dt*3);e.x=e.hx;if(Math.abs(e.y-e.hy)<2)e.enter=false}else homeBob(e);continue}
     if(e.state==='queued'){e.delay-=dt;if(e.delay<=0){e.state='dive';e.vy=e.speed;e.vx=0}else homeBob(e);continue}
     if(e.state==='dive'){
-      e.vx+=((ship.x-e.x)*.9-e.vx)*dt*1.2;e.vx=Math.max(-160,Math.min(160,e.vx));
+      const d=D(),cap=160*d;
+      e.vx+=((ship.x-e.x)*.9*d-e.vx)*dt*1.2;e.vx=Math.max(-cap,Math.min(cap,e.vx));
+      if(e.shoot){e.shoot-=dt;if(e.shoot<=0&&e.y<ship.y-120){const a=Math.atan2(ship.y-e.y,ship.x-e.x),sp=200+level*12;ebullets.push({x:e.x,y:e.y+e.h/2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp});e.shoot=Math.max(.9,3.2-level*.3)+Math.random()}}
       e.x+=e.vx*dt+Math.sin(t*3+e.ph)*40*dt;e.y+=e.vy*dt;e.vy+=dt*8;
       if(Math.abs(e.x-ship.x)<(e.w/2+16)&&Math.abs(e.y-ship.y)<(e.h/2+16)){e.alive=false;boom(e.x,e.y,['#ffffff','#ff5a7a']);hitShip()}
       else if(e.y-e.h/2>H){e.alive=false;hitShip()}
@@ -233,10 +243,10 @@ function update(dt){
     g.x+=(tx-g.x)*Math.min(1,dt*2.5);g.y+=(ty-g.y)*Math.min(1,dt*2.5);
     boss.fire-=dt;
     if(boss.fire<=0&&boss.t>1.2){
-      const angry=boss.hp<=boss.max/2,a=Math.atan2(ship.y-g.y,ship.x-g.x),sp=angry?290:240;
-      const spread=angry?[-.22,0,.22]:[0];
+      const d=D(),angry=boss.hp<=boss.max/2,a=Math.atan2(ship.y-g.y,ship.x-g.x),sp=(angry?290:240)*Math.min(1.8,d);
+      const spread=angry?(level>=4?[-.4,-.2,0,.2,.4]:[-.22,0,.22]):(level>=2?[-.18,0,.18]:[0]);
       spread.forEach(o=>ebullets.push({x:g.x,y:g.y+g.h*g.scale*.4,vx:Math.cos(a+o)*sp,vy:Math.sin(a+o)*sp}));
-      boss.fire=angry?.7:1.05;
+      boss.fire=Math.max(.35,(angry?.7:1.05)/d);
     }
   }
   // bullets vs enemies
@@ -247,7 +257,7 @@ function update(dt){
       const sc=e.scale||1;
       if(Math.abs(b.x-e.x)<e.w*sc/2&&Math.abs(b.y-e.y)<e.h*sc/2){
         b.dead=true;
-        if(e.state==='boss'){boss.hp--;e.flash=.08;boom(b.x,b.y,['#ff5a7a','#ffffff'],6);if(boss.hp<=0){e.alive=false;score+=1000;boom(e.x,e.y,['#ffffff','#ff5a7a','#ffd23f','#5fe1ff'],140);boss=null;hud();setTimeout(()=>{if(mode==='playing')end(true)},600)}}
+        if(e.state==='boss'){boss.hp--;e.flash=.08;boom(b.x,b.y,['#ff5a7a','#ffffff'],6);if(boss.hp<=0){e.alive=false;score+=1000;boom(e.x,e.y,['#ffffff','#ff5a7a','#ffd23f','#5fe1ff'],140);score+=level*250;boss=null;hud();setTimeout(()=>{if(mode==='playing')levelUp()},900)}}
         else if(e.state==='dive'||e.state==='queued'){e.alive=false;score+=e.kind==='icon'?150:100;boom(e.x,e.y,e.kind==='icon'?[e.link.color,'#ffffff']:['#ffffff','#5fe1ff','#ff5a7a']);hud()}
         else{e.flash=.08}
       }
@@ -291,6 +301,12 @@ function draw(){
   if(mode!=='dead'&&!(inv>0&&Math.floor(t*12)%2))drawShip(ship.x,ship.y,1);
   // lives
   if(mode==='playing')for(let i=0;i<lives;i++)drawShip(24+i*26,H-18,.42);
+  if(banner>0&&mode==='playing'){
+    ctx.globalAlpha=Math.min(1,banner*1.5);ctx.textAlign='center';ctx.fillStyle='#ffffff';
+    ctx.font=font(Math.min(64,W*.12));ctx.fillText(`Level ${level}`,W/2,H*.52);
+    ctx.font='600 16px Archivo, sans-serif';ctx.fillStyle='#ff5a7a';ctx.fillText(level===1?'Clear the waves, then beat the G':'Faster, meaner, more shots',W/2,H*.52+30);
+    ctx.textAlign='start';ctx.globalAlpha=1;
+  }
   // particles
   for(const p of parts){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s)}
   ctx.globalAlpha=1;ctx.restore();
