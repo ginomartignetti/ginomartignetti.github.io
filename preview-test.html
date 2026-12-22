@@ -354,6 +354,7 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   update(dt);draw();requestAnimationFrame(loop);
 }
+window.__gm={en:()=>enemies,st:()=>({mode,wave,lives,score,boss:boss&&boss.hp,ship:ship.x,eb:ebullets.length}),inv:v=>{inv=v},god:()=>{lives=99}};
 const ro=new ResizeObserver(resize);
 (document.fonts?document.fonts.load('60px "Archivo Black"'):Promise.resolve()).catch(()=>{}).then(()=>{
   resize();ro.observe(stage);hud();last=performance.now();requestAnimationFrame(loop);
