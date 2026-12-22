@@ -399,9 +399,9 @@ function loop(now){
   update(dt);draw();requestAnimationFrame(loop);
 }
 window.__gm={st:()=>({mode,level,wave,lives,score,boss:boss&&boss.hp,eb:ebullets.length,types:[...new Set(ebullets.map(b=>b.type||'orb'))].join(','),alive:enemies.filter(e=>e.alive).length}),
-sim:(secs,god)=>{const out=[];const seen=new Set();for(let i=0;i<secs*60;i++){if(god)lives=Math.max(lives,2);
+sim:(secs,god,nofire,lv)=>{if(lv){level=lv}const out=[];const seen=new Set();for(let i=0;i<secs*60;i++){if(god)lives=Math.max(lives,2);
  const es=enemies.filter(e=>e.alive&&(e.state==='dive'||e.state==='boss')).sort((a,b)=>b.y-a.y);
- if(es[0])ship.tx=es[0].x;fire();update(1/60);ebullets.forEach(b=>seen.add(level+':'+(b.type||'orb')));if(mode!=='playing'){out.push('END');break}}out.push(JSON.stringify(window.__gm.st()));out.push([...seen].join(' '));return out}};
+ if(es[0])ship.tx=es[0].x;if(!nofire)fire();update(1/60);ebullets.forEach(b=>seen.add(level+':'+(b.type||'orb')));if(mode!=='playing'){out.push('END');break}}out.push(JSON.stringify(window.__gm.st()));out.push([...seen].join(' '));return out}};
 const ro=new ResizeObserver(resize);
 (document.fonts?document.fonts.load('60px "Archivo Black"'):Promise.resolve()).catch(()=>{}).then(()=>{
   resize();ro.observe(stage);hud();last=performance.now();requestAnimationFrame(loop);
