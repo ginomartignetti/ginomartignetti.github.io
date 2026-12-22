@@ -237,9 +237,9 @@ function build(){
   const row2='MARTIGNETTI',word1='GINO',gapK=.05;
   const wAt=(s,fs)=>[...s].reduce((t,c)=>{const m=metrics(c,fs);return t+m.l+m.r+fs*.09+fs*gapK},0);
   const cap=metrics('M',100).a/100;
-  const top=cannonPos.y+60;
+  const top=cannonPos.y+56;
   const fs2=Math.min(100*(W*.9)/wAt(row2,100),(H*.17)/cap,150);
-  const fs1=Math.min(100*(W*.82)/wAt(word1,100),(floorY-fs2*cap-top-70)/cap,fs2*2.6);
+  const fs1=Math.min(100*(W*.82)/wAt(word1,100),(floorY-fs2*(cap+.14)-top)/(cap+.16),fs2*2.6);
   const rows=[[row2,fs2],[word1,fs1]];let baseY=floorY,startTop=-60;row1=[];
   rows.forEach(([word,fs],ri)=>{
     const parts=[...word].map(c=>letterEl(c,fs));
@@ -267,8 +267,9 @@ function dropTags(delay){
     a.innerHTML=`<span class="tag" style="background:${l.color}">${icon[l.id](Math.round(s*.5))}</span>`;
     a.style.width=s+'px';a.style.height=s+'px';
     const spot=row1[i%row1.length]||{x:W*(.2+.2*i),top:floorY};
-    const y=reduce?spot.top-s/2-2:-s-40;
-    const it=add('tag',a,s,s,spot.x,y,{chamfer:{radius:14},restitution:.05,friction:.9,frictionAir:.02,density:.0012});
+    const y=reduce?spot.top-s/2-2:spot.top-s/2-70;
+    const it=add('tag',a,s,s,spot.x,y,{chamfer:{radius:14},restitution:0,friction:.9,frictionAir:.03,density:.0004});
+    if(!reduce)a.animate([{opacity:0},{opacity:1}],{duration:250});
     it.link=l;
     a.addEventListener('click',e=>{e.preventDefault();if(e.detail===0)openLink(l)});
     grabbable(it);
