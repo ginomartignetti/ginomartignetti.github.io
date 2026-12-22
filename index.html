@@ -137,8 +137,10 @@ document.querySelectorAll('#links a').forEach(a=>a.addEventListener('click',e=>f
 
 function openMail(){
   const addr='ginomartignetti@gmail.com';
-  try{navigator.clipboard?.writeText(addr).then(()=>toast('Opening email. Address copied: '+addr),()=>toast(addr))}catch(_){toast(addr)}
-  try{window.location.href='mailto:'+addr}catch(_){}
+  let framed=true;try{framed=window.self!==window.top}catch(_){}
+  toast((framed?'Email ':'Opening email to ')+addr);
+  try{navigator.clipboard&&navigator.clipboard.writeText(addr).then(()=>toast((framed?'Email ':'Opening email to ')+addr+' (address copied)'),()=>{})}catch(_){}
+  if(!framed){try{window.location.href='mailto:'+addr}catch(_){}}
 }
 function openLink(l){
   if(l.id==='mail'){openMail();return}
