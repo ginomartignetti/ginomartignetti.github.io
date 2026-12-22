@@ -87,7 +87,7 @@ const $=i=>document.getElementById(i);
 const stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d'),toastEl=$('toast');
 $('yr').textContent=new Date().getFullYear();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const svgIcon=(id,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${PATH[id]}"/></svg>`;
+const svgIcon=(id,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="${id==='mail'?'evenodd':'nonzero'}" d="${PATH[id]}"/></svg>`;
 $('links').innerHTML=LINKS.map(l=>`<li><a href="${l.href}"${/^https:/.test(l.href)?' target="_blank" rel="noopener"':''} data-id="${l.id}" aria-label="${l.label}" title="${l.label}" style="background:${l.color}">${svgIcon(l.id,28)}</a></li>`).join('');
 const P2={};for(const k in PATH)P2[k]=new Path2D(PATH[k]);
 
@@ -311,7 +311,7 @@ function drawEnemy(e){
     const s=e.w,r=s*.28;
     ctx.fillStyle=e.link.color;ctx.strokeStyle='#0b0b1a';ctx.lineWidth=3;
     ctx.beginPath();ctx.roundRect(-s/2,-s/2,s,s,r);ctx.fill();ctx.stroke();
-    const k=s*.56/24;ctx.translate(-12*k,-12*k);ctx.scale(k,k);ctx.fillStyle='#10131a';ctx.fill(P2[e.link.id],'evenodd');
+    const k=s*.56/24;ctx.translate(-12*k,-12*k);ctx.scale(k,k);ctx.fillStyle='#10131a';ctx.fill(P2[e.link.id],e.link.id==='mail'?'evenodd':'nonzero');
   }
   ctx.restore();
 }
