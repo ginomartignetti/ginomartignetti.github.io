@@ -93,7 +93,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     <button class="tool" id="reset" type="button"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.5 9a5.5 5.5 0 1 1-1.8-4.1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14.8 2.2v4.3h-4.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Rebuild</span></button>
   </div>
   <div class="floor" id="floor"></div>
-  <p class="hint" id="hint">Tap the sky to fire at the letters. Drag anything to throw it.</p>
+  <p class="hint" id="hint">Tap a letter to fire at it. Drag anything to throw it.</p>
   <svg class="cannon" id="cannon" width="80" height="80" viewBox="-40 -40 80 80" aria-hidden="true" style="overflow:visible"><g class="barrel" id="barrel"><rect x="0" y="-11" width="46" height="22" rx="6" fill="#10131a"/><rect x="38" y="-14" width="12" height="28" rx="4" fill="#10131a"/><rect x="6" y="-6" width="26" height="5" rx="2.5" fill="#ffd23f"/></g><circle r="20" fill="#ff6b4a" stroke="#10131a" stroke-width="5"/><circle r="7" fill="#10131a"/></svg>
   <div class="win" id="win"></div>
   <p class="wait" id="wait">Gino Martignetti</p>
@@ -232,7 +232,7 @@ function build(){
   const r=stage.getBoundingClientRect();W=r.width;H=r.height;
   const fh=Math.round(Math.min(120,Math.max(64,H*.13)));floorY=H-fh;
   $('floor').style.height=fh+'px';$('hint').style.bottom=(fh/2-11)+'px';
-  drawScene(W,H,floorY);buildWalls();placeCannon();
+  drawScene(W,H,floorY);buildWalls();placeCannon();$('wait').hidden=true;
 
   const row2='MARTIGNETTI',word1='GINO',gapK=.05;
   const wAt=(s,fs)=>[...s].reduce((t,c)=>{const m=metrics(c,fs);return t+m.l+m.r+fs*.09+fs*gapK},0);
@@ -280,27 +280,34 @@ function dropTags(delay){
 let grab=null;
 function local(e){const r=stage.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 function grabbable(it){
+  let pend=null;
+  const start=e=>{
+    const p=local(e),b=it.body;
+    if(b.isStatic)Body.setStatic(b,false);
+    it.rest=0;
+    const dx=p.x-b.position.x,dy=p.y-b.position.y,c=Math.cos(-b.angle),s=Math.sin(-b.angle);
+    const con=Constraint.create({pointA:{x:p.x,y:p.y},bodyB:b,pointB:{x:dx*c-dy*s,y:dx*s+dy*c},stiffness:.18,damping:.08,length:0});
+    Composite.add(engine.world,con);
+    grab={it,con,id:e.pointerId};it.el.classList.add('drag');$('hint').style.opacity=0;
+  };
   it.el.addEventListener('pointerdown',e=>{
     if(e.button>0)return;
     e.preventDefault();e.stopPropagation();it.el.setPointerCapture(e.pointerId);
-    if(it.body.isStatic)Body.setStatic(it.body,false);
-    it.rest=0;
-    const p=local(e),b=it.body,dx=p.x-b.position.x,dy=p.y-b.position.y,c=Math.cos(-b.angle),s=Math.sin(-b.angle);
-    const con=Constraint.create({pointA:{x:p.x,y:p.y},bodyB:b,pointB:{x:dx*c-dy*s,y:dx*s+dy*c},stiffness:.18,damping:.08,length:0});
-    Composite.add(engine.world,con);
-    grab={it,con,id:e.pointerId,x0:e.clientX,y0:e.clientY};it.dragged=false;it.el.classList.add('drag');
-    $('hint').style.opacity=0;
+    pend={id:e.pointerId,x0:e.clientX,y0:e.clientY};it.dragged=false;
   });
   it.el.addEventListener('pointermove',e=>{
-    if(!grab||grab.id!==e.pointerId||grab.it!==it)return;
-    const p=local(e);grab.con.pointA.x=p.x;grab.con.pointA.y=p.y;
-    if(Math.hypot(e.clientX-grab.x0,e.clientY-grab.y0)>10)it.dragged=true;
+    if(!pend||pend.id!==e.pointerId)return;
+    if(!it.dragged&&Math.hypot(e.clientX-pend.x0,e.clientY-pend.y0)>10){it.dragged=true;start(e)}
+    if(grab&&grab.it===it){const p=local(e);grab.con.pointA.x=p.x;grab.con.pointA.y=p.y}
   });
   const end=e=>{
-    if(!grab||grab.id!==e.pointerId||grab.it!==it)return;
-    Composite.remove(engine.world,grab.con);it.el.classList.remove('drag');
-    grab=null;
-    if(e.type==='pointerup'&&!it.dragged&&it.link){Body.setStatic(it.body,true);openLink(it.link)}
+    if(!pend||pend.id!==e.pointerId)return;
+    pend=null;
+    if(grab&&grab.it===it){Composite.remove(engine.world,grab.con);it.el.classList.remove('drag');grab=null}
+    if(e.type==='pointerup'&&!it.dragged){
+      if(it.link)openLink(it.link);
+      else if(!winning){aimAt(local(e));fire();$('hint').style.opacity=0}
+    }
     setTimeout(()=>{it.dragged=false},0);
   };
   it.el.addEventListener('pointerup',end);it.el.addEventListener('pointercancel',end);
