@@ -23,4 +23,19 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 48px;color:#5b6573;font-siz
 <div class="m"><h2>Phone</h2><img src="mobile.jpg" alt="Full phone page of the ABT homepage concept"></div>
 </div></main>
 <footer>Questions or want the clickable prototype? Just reply to my email. -Gino</footer>
+<script>
+/* Counts visits to this concept page. Add ?me=1 once to stop counting your own browser. */
+(function(){try{
+var q=location.search,ls=window.localStorage;
+if(/[?&]me=1/.test(q)&&ls)ls.setItem('gm_me','1');
+if(/[?&]nolog/.test(q)||(ls&&ls.getItem('gm_me'))||navigator.webdriver)return;
+var p=location.pathname.split('/').filter(Boolean);if(p[0]!=='mockups'||!p[1])return;
+var sent=false,t=null;
+function send(){if(sent||document.visibilityState!=='visible')return;sent=true;
+var u='https://script.google.com/macros/s/AKfycbwIaR_ucPhKzw6LkgJrmlFQ7Pp20qJmMFwAaJGbMVl8mXbDdx3AZ4nTVc0S4OQIGzQs/exec?s='+encodeURIComponent(p[1])+'&ua='+encodeURIComponent(navigator.userAgent)+'&r='+encodeURIComponent(document.referrer)+'&w='+screen.width+(/[?&]t=1/.test(q)?'&t=1':'');
+if(window.fetch)fetch(u,{mode:'no-cors',credentials:'omit',keepalive:true}).catch(function(){});else{var i=new Image();i.crossOrigin='anonymous';i.src=u;}}
+function arm(){clearTimeout(t);if(document.visibilityState==='visible')t=setTimeout(send,4000);}
+document.addEventListener('visibilitychange',arm);arm();
+}catch(e){}})();
+</script>
 </body></html>
